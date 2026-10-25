@@ -19,8 +19,8 @@ python -m pytest tests/test_p0_syntax.py -v
 
 ### Backend (FastAPI)
 ```bash
-cd backend
-pip install -r requirements.txt
+# From dealscout/ root
+pip install -r backend/requirements.txt
 python -m uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 Swagger: http://localhost:8000/docs
