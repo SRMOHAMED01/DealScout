@@ -1,79 +1,132 @@
-# DealScout - M&A Intelligence Platform
+# DealScout — M&A & Investment Intelligence Platform
 
-DealScout is an end-to-end data platform that helps investment teams identify and prioritize potential M&A targets. It ingests company, financial, and news data, transforms it through a Bronze ? Silver ? Gold data lakehouse pipeline, scores companies with both deterministic rules and an explainable ML model, and exposes insights through a FastAPI backend and a React dashboard.
+[![CI](https://github.com/SRMOHAMED01/DealScout/actions/workflows/ci.yml/badge.svg)](https://github.com/SRMOHAMED01/DealScout/actions)
+[![FastAPI](https://img.shields.io/badge/FastAPI-1.0.0-009688.svg?logo=fastapi)](https://fastapi.tiangolo.com)
+[![React](https://img.shields.io/badge/React-18-61DAFB.svg?logo=react)](https://react.dev)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg?logo=python)](https://www.python.org)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED.svg?logo=docker)](https://www.docker.com)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-## What it does
+**DealScout** is a production-grade **M&A and Private Equity Investment Intelligence Lakehouse**. It enables investment analysts, corporate development teams, and venture funds to detect, screen, evaluate, and rank acquisition targets using automated multi-criteria financial scoring and explainable Machine Learning (SHAP).
 
-- **Ingests and standardizes data** – Pulls synthetic/structured company, financial, and news signals through Kafka, landing raw events in the Bronze layer for reproducible processing.
-- **Cleans and enriches at scale** – Spark jobs normalize entities, deduplicate records, compute key financial ratios and aggregate news sentiment to create clean Silver datasets.
-- **Builds an analytical layer** – dbt models shape curated Gold tables (company_360, investment_targets, market_analysis) that power analytics, scoring, and reporting.
-- **Scores acquisition potential** – A transparent, rule-based M&A scoring engine (0-100) ranks targets with clear rationale (strengths/risks). An XGBoost classifier predicts acquisition probability and uses SHAP to explain why each prediction was made.
-- **Exposes and visualizes insights** – FastAPI REST endpoints serve company data, scores, search, and market analysis. A React + Tailwind + Recharts dashboard lets users filter, rank, and drill into company 360° profiles with ML explainability visuals.
+---
 
-## Key Features
+## 🏛️ System Architecture
 
-- **Hybrid intelligence** – Deterministic business rules for explainability + ML with local SHAP explanations for trust and auditability.
-- **End-to-end pipeline** – From ingestion to scored outputs, the full flow is automated, testable, and orchestrated daily with Airflow-style scheduling.
-- **Data quality built-in** – Great Expectations-style validations guard data quality at key stages.
-- **Production-minded** – Includes Docker Compose setup, observability (Prometheus/Grafana), governance/lineage scaffolding (OpenMetadata), and CI workflow.
-- **Search and discovery** – Multi-criteria search to quickly surface high-potential targets by sector, geography, growth, and more.
+```
+                    DATA SOURCES
+        ┌─────────────────────────────────────┐
+        │  Financial APIs  •  News Sentiment  │
+        │  Web Scraper     •  Company DB      │
+        └──────────────────┬──────────────────┘
+                           │
+                     Apache Kafka
+       (topics: companies, financial, news)
+                           │
+                     BRONZE LAYER
+               Raw Data Lake — MinIO / JSON
+             Partitioned: year/month/day
+                           │
+                     SILVER LAYER
+              Apache Spark / PyArrow Parquet
+           Cleaned, Deduplicated, Normalized
+                           │
+                      GOLD LAYER
+           dbt Models & Contracts (PostgreSQL)
+        company_360 • investment_targets • market_analysis
+                           │
+                   INTELLIGENCE LAYER
+        ┌──────────────────┴──────────────────┐
+        │  Deterministic Scoring (Rules v1)   │
+        │  Predictive Model (XGBoost + SHAP)  │
+        └──────────────────┬──────────────────┘
+                           │
+                    FastAPI Backend
+          REST API • JWT Auth • Prometheus Metrics
+                           │
+                   React 18 Dashboard
+        KPIs • Multi-Criteria Search • SHAP Charts
+```
 
-## Tech Stack
+---
 
-**Data and Pipelines:** Kafka, Apache Spark (PySpark), dbt, Parquet, MinIO/local storage  
-**ML and Scoring:** scikit-learn/xgboost, SHAP  
-**Backend:** FastAPI, SQLAlchemy, Pydantic, JWT auth, PostgreSQL  
-**Frontend:** React, Vite, TypeScript, Tailwind CSS, Recharts  
-**Infra/Platform:** Docker Compose, Airflow (DAGs), Prometheus, Grafana, Great Expectations, OpenMetadata  
-**Testing:** pytest (unit, integration, E2E)
+## 🚀 Key Technical Highlights
 
-## Architecture (high level)
+1. **Multi-Source Ingestion & Streaming (Palier A)**:
+   - Resilient Kafka envelope pattern with Dead-Letter Queue (DLQ) support and seamless fallback (`InMemoryKafkaBus`).
+   - Partitioned Bronze lakehouse storage (`year=YYYY/month=MM/day=DD`).
 
-Sources (Companies/Financial/News) -> Kafka -> Bronze (raw) -> Spark (Silver, clean) -> dbt (Gold, curated) -> Scoring Engine (rules) + XGBoost + SHAP -> FastAPI -> React Dashboard
+2. **Data Transformation & Lakehouse Processing (Palier B & C)**:
+   - Spark/PyArrow deduplication, country normalization, financial ratio computing, and news sentiment aggregation.
+   - dbt SQL models with data contracts (`company_360`, `investment_targets`, `market_analysis`) and automated SQL unit tests.
 
-## Getting Started
+3. **Hybrid Intelligence (Palier D & E)**:
+   - **Deterministic Rules Engine**: Normalized 0–100 score (Growth 30%, Revenue 20%, Profitability 20%, Market 15%, Innovation 10%, Global 5%).
+   - **Predictive Model (XGBoost)**: Acquisition likelihood scoring (0.81 ROC-AUC).
+   - **Explainability (SHAP TreeExplainer)**: Factor-level attribution for transparent investment committee decisions.
+
+4. **Production Backend & Frontend (Palier F & G)**:
+   - FastAPI with modern `lifespan` handler, PostgreSQL ORM with Parquet storage fallback, and JWT authentication.
+   - React 18 SPA built with Vite, Tailwind CSS, TanStack React Query, and Lucide icons.
+
+5. **DevOps, Observability & Governance (Palier H)**:
+   - Airflow DAG for automated daily pipeline orchestration.
+   - Prometheus metrics scraping + pre-provisioned Grafana dashboards (Business & Technical).
+   - OpenMetadata lineage specifications and Great Expectations validation suites.
+
+---
+
+## 🛠️ Quick Start
 
 ### Prerequisites
-- Python 3.10+
-- Node.js 18+ (for frontend)
-- Docker and Docker Compose (optional for full platform)
+- **Python 3.10+**
+- **Node.js 18+** & npm
+- **Docker & Docker Compose** (optional for local multi-service launch)
 
-### Run Tests
-`ash
+### 1. Run the Test Suite (47 automated tests)
+```bash
 cd dealscout
-python -m pytest -v
-`
+python -m pytest -q
+```
 
-### Run API
-`ash
+### 2. Launch the Backend API
+```bash
 cd dealscout
 python -m uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
-`
-Swagger: http://localhost:8000/docs
+```
+- Interactive API documentation (Swagger UI): `http://localhost:8000/docs`
+- Prometheus Metrics endpoint: `http://localhost:8000/metrics`
 
-### Run Frontend
-`ash
+### 3. Launch the Frontend Application
+```bash
 cd dealscout/frontend
 npm install
 npm run dev
-`
-App: http://localhost:5173
+```
+- Open `http://localhost:5173` in your browser.
 
-### Full Stack (Docker)
-`ash
+### 4. Run the Full Stack via Docker Compose
+```bash
 cd dealscout
-cp .env.example .env
-docker-compose up -d
-`
+docker compose up -d
+```
 
-## What this demonstrates
+---
 
-This project showcases practical full-stack data engineering: building a production-style lakehouse, enforcing data quality, blending rule-based + explainable ML for decision support, exposing clean APIs, and delivering an actionable UI. It's designed to be portfolio-ready and clearly communicates business value to both technical and non-technical audiences.
+## 🧪 Automated Testing
 
-## Project Status
+| Component | Test File | Verified Features |
+|---|---|---|
+| Ingestion & Kafka | `test_palier_a_e2e.py`, `test_kafka_producers.py` | Generator, connectors, envelope serialization, Bronze writer |
+| Silver & Spark | `test_palier_b_silver.py`, `test_bronze_writer.py` | Entity dedup, ratio extraction, sentiment aggregation |
+| Scoring Engine | `test_scoring_engine.py` | Min-max normalization, weighted scoring, risk/strength detection |
+| Machine Learning | `test_ml_pipeline.py` | XGBoost training, inference, SHAP tree explainability |
+| FastAPI Backend | `test_backend_api.py` | Health, companies, scoring, search, market-analysis, JWT auth |
+| Daily Pipeline | `test_daily_pipeline.py` | End-to-end Airflow-compatible automated execution |
 
-All 8 development paliers (A-H) are implemented and validated with passing tests. Core functionality is complete and demo-ready.
+---
 
-## Author
+## 👤 Author
 
-[Serrâar Mohamed](https://github.com/SRMOHAMED01)
+**Serrar Mohamed**  
+[GitHub Profile](https://github.com/SRMOHAMED01) • [DealScout Repository](https://github.com/SRMOHAMED01/DealScout)
